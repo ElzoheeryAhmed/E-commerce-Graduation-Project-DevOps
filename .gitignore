@@ -1,0 +1,29 @@
+# Build output
+bin/
+obj/
+
+# IDE and user files
+.vs/
+.vscode/
+.idea/
+*.suo
+*.user
+
+# Logs
+*.log
+logs/
+
+# Secrets and local config
+.env
+appsettings.Development.json
+
+# Large database backups
+*.bacpac
+*.bacpac/
+*.7z
+*.7z.*
+
+# OS files
+.DS_Store
+Thumbs.db
+
