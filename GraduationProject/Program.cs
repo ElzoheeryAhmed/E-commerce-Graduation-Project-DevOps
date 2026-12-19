@@ -75,17 +75,20 @@ builder.Services.AddSwaggerGen( options => {
 
 
 // Adding AWS AppConfig as a configuration source.
-builder.Configuration.AddAppConfig(new AppConfigConfigurationSource
+
+var appConfigAppId = builder.Configuration["AppConfig:ApplicationId"];
+if (!string.IsNullOrWhiteSpace(appConfigAppId))
 {
-    ApplicationId   = builder.Configuration["AppConfig:ApplicationId"],
-    EnvironmentId   = builder.Configuration["AppConfig:EnvironmentId"],
-    ConfigProfileId = builder.Configuration["AppConfig:ProfileId"],
-    AwsOptions      = new AWSOptions { Region = RegionEndpoint.USEast1 },
-    ReloadAfter     = TimeSpan.FromMinutes(5),
-    Optional        = builder.Environment.IsDevelopment()
-});
-
-
+    builder.Configuration.AddAppConfig(new AppConfigConfigurationSource
+    {
+        ApplicationId   = builder.Configuration["AppConfig:ApplicationId"],
+        EnvironmentId   = builder.Configuration["AppConfig:EnvironmentId"],
+        ConfigProfileId = builder.Configuration["AppConfig:ProfileId"],
+        AwsOptions      = new AWSOptions { Region = RegionEndpoint.USEast1 },
+        ReloadAfter     = TimeSpan.FromMinutes(5),
+        Optional        = builder.Environment.IsDevelopment()
+    });
+}
 
 builder.Services.AddDbContext<AppDbContext>((sp, options) =>
 {
@@ -227,10 +230,10 @@ Log.Information("The backend server has started.");
 Console.WriteLine("The backend server has started at: https://localhost:7185/swagger/index.html");
 
 // Configure the HTTP request pipeline.
-//if (app.Environment.IsDevelopment()) {
+if (app.Environment.IsDevelopment()) {
 	app.UseSwagger();
 	app.UseSwaggerUI();
-//}
+}
 
 app.UseHttpsRedirection();
 app.UseCors(c=>c.AllowAnyHeader().AllowAnyMethod().AllowAnyOrigin());

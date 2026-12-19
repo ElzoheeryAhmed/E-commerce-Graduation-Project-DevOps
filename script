@@ -1,0 +1,22 @@
+#!/bin/bash
+set -o pipefail
+
+read -r -p "Enter version number (e.g. 1.0): " version
+[ -z "$version" ] && { echo "Version is required"; exit 1; }
+
+
+read -r -p "Build without cache? [y/N]: "  nocache
+flags="--progress=plain"
+[[ "$nocache" =~ ^[Yy]$ ]] && flags="$flags --no-cache"
+
+echo "=== Build Ecommerce v$version ($(date '+%F %T')) ===" >> builderrors.log
+
+
+if docker image build $flags -t "ecommerce:v$version" . 2>&1 | tee -a builderrors.log; then
+  echo "Build succeeded: ecommerce:v$version"
+else
+  echo "Build FAILED, see builderrors.log"
+  exit 1
+fi
+
+
