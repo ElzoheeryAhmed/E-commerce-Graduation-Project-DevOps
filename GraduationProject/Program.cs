@@ -13,14 +13,28 @@ using Microsoft.IdentityModel.Tokens;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.OpenApi.Models;
+using Amazon;                                            // RegionEndpoint
+using Amazon.Extensions.NETCore.Setup;                   // AWSOptions
+using Amazon.Extensions.Configuration.SystemsManager;    // AddAppConfig, AppConfigConfigurationSource
+using Amazon.Extensions.Configuration.SystemsManager.AppConfig;
+using Microsoft.Data.SqlClient;                          // SqlConnectionStringBuilder
+
 
 Console.WriteLine("Setting up the backend server...");
 
-// To get any configuration strings from the appsettings.json file.
+/* To get any configuration strings from the appsettings.json file.
 IConfiguration _config = new ConfigurationBuilder()
 	.SetBasePath(Directory.GetCurrentDirectory())
 	.AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
 	.Build();
+*/
+
+// To get any configuration strings from the appsettings.json file.
+IConfiguration _config = new ConfigurationBuilder()
+	.SetBasePath(Directory.GetCurrentDirectory())
+	.AddJsonFile("config/appsettings.override.json", optional: false, reloadOnChange: true)
+	.Build();
+
 
 // Add services to the container.
 var builder = WebApplication.CreateBuilder(args);
@@ -29,7 +43,8 @@ builder.Services.AddHttpClient();
 
 // Adding Serilog for logging.
 Log.Logger = new LoggerConfiguration()
-	.WriteTo.File(
+	.WriteTo.Console()
+    .WriteTo.File(
 		path: _config.GetValue<string>("LogFilePath"),
 		outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff zzz} [{Level:u3}] {Message:1j}{NewLine}{Exception}",
 		rollingInterval: RollingInterval.Day,
@@ -58,10 +73,50 @@ builder.Services.AddSwaggerGen( options => {
     options.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, xmlFilename));
 });
 
+
+// Adding AWS AppConfig as a configuration source.
+builder.Configuration.AddAppConfig(new AppConfigConfigurationSource
+{
+    ApplicationId   = builder.Configuration["AppConfig:ApplicationId"],
+    EnvironmentId   = builder.Configuration["AppConfig:EnvironmentId"],
+    ConfigProfileId = builder.Configuration["AppConfig:ProfileId"],
+    AwsOptions      = new AWSOptions { Region = RegionEndpoint.USEast1 },
+    ReloadAfter     = TimeSpan.FromMinutes(5),
+    Optional        = builder.Environment.IsDevelopment()
+});
+
+
+
+builder.Services.AddDbContext<AppDbContext>((sp, options) =>
+{
+    var c = sp.GetRequiredService<IConfiguration>();
+
+    var cs = new SqlConnectionStringBuilder
+    {
+        DataSource = c["Database:Host"],               // AppConfig (add ",1433" only if the port differs)
+        InitialCatalog = c["Database:Name"],           // AppConfig
+        MaxPoolSize = c.GetValue("Database:MaxPoolSize", 20),
+        UserID = c["Database:Username"],               // Secrets Manager
+        Password = c["Database:Password"],             // Secrets Manager
+        Encrypt = true,
+        TrustServerCertificate = true,                 // test only
+        ConnectTimeout = 30
+    };
+
+    options.UseSqlServer(cs.ConnectionString, o =>
+    {
+        o.CommandTimeout(3600);
+        o.EnableRetryOnFailure();
+    });
+});
+
+/* Old
 // Configuring Entity Framework Core.
 builder.Services.AddDbContext<AppDbContext>(options => {
 	options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"), sqlServerOptions => sqlServerOptions.CommandTimeout(3600));
 });
+*/
+
 
 // Configuring Identity.
 builder.Services.AddIdentity<User, IdentityRole>()
@@ -120,6 +175,7 @@ builder.Services.Configure<JWT>(_config.GetSection("JWT"));
 //register AuthService class in service container
 builder.Services.AddScoped<IAuthService, AuthService>();
 
+/* Old Authentication configuration for JWT Bearer tokens. This was replaced with a default configuration for the authentication schema to avoid explicitly defining it for each endpoint.
 //add default configuration for authentication schema rather than explict define for each end point
 builder.Services.AddAuthentication(options =>
 {
@@ -142,6 +198,29 @@ builder.Services.AddAuthentication(options =>
                     };
                 });
 
+*/
+// New Authentication configuration for JWT Bearer tokens with support for key rotation.
+var jwtKey = builder.Configuration["JWT:Key"];
+if (string.IsNullOrWhiteSpace(jwtKey) || Encoding.UTF8.GetByteCount(jwtKey) < 32)
+    throw new InvalidOperationException("JWT:Key is missing or shorter than 32 bytes.");
+var jwtPrev = builder.Configuration["JWT:PreviousKey"];
+
+static SecurityKey MakeKey(string k) => new SymmetricSecurityKey(Encoding.UTF8.GetBytes(k));
+var signingKey = MakeKey(jwtKey);
+var validationKeys = new List<SecurityKey> { signingKey };
+if (!string.IsNullOrWhiteSpace(jwtPrev) && jwtPrev != jwtKey) validationKeys.Add(MakeKey(jwtPrev));
+
+builder.Services.AddSingleton(new JwtSigning(signingKey));
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(o => o.TokenValidationParameters = new TokenValidationParameters
+    {
+        ValidateIssuer = true, ValidIssuer = builder.Configuration["JWT:Issuer"],
+        ValidateAudience = true, ValidAudience = builder.Configuration["JWT:Audience"],
+        ValidateLifetime = true, ValidateIssuerSigningKey = true,
+        IssuerSigningKeys = validationKeys,
+        ClockSkew = TimeSpan.FromMinutes(1)
+    });
+
 var app = builder.Build();
 
 Log.Information("The backend server has started.");
@@ -163,3 +242,6 @@ app.MapControllers();
 app.Run();
 
 Log.Information("The backend server has stopped.");
+
+
+public record JwtSigning(SecurityKey Key);
