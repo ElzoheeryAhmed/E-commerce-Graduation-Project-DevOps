@@ -12,8 +12,8 @@ flags="--progress=plain"
 echo "=== Build Ecommerce v$version ($(date '+%F %T')) ===" >> builderrors.log
 
 
-if docker image build $flags -t "ecommerce:v$version" . 2>&1 | tee -a builderrors.log; then
-  echo "Build succeeded: ecommerce:v$version"
+if docker image build $flags -t "e-commerce:v$version" . 2>&1 | tee -a builderrors.log; then
+  echo "Build succeeded: e-commerce:v$version"
 else
   echo "Build FAILED, see builderrors.log"
   exit 1

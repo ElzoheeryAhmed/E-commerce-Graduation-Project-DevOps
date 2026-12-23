@@ -27,3 +27,9 @@ appsettings.Development.json
 .DS_Store
 Thumbs.db
 
+# Terraform files
+*.tfstate
+*.tfvars
+.terraform
+.terraform/
+infra.tar.bz2
