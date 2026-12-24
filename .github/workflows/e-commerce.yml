@@ -19,8 +19,12 @@ jobs:
         - name: Run tests with coverage
           run: |
             dotnet test GraduationProject.Tests --collect:"XPlat Code Coverage" --results-directory coverage
-            ls -R
-          
+        
+        - name: Install ReportGenerator
+          run: |
+            dotnet tool install --global dotnet-reportgenerator-globaltool --version 5.1.26
+            echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
+
         - name: Generate coverage report
           run: |
             reportgenerator -reports:"coverage/**/coverage.cobertura.xml" -targetdir:coverage-report -reporttypes:"Html;TextSummary" -classfilters:"-GraduationProject.Migrations.*"
