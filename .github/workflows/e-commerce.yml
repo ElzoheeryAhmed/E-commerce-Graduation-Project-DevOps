@@ -40,14 +40,12 @@ jobs:
           run: |
             dotnet restore GraduationProject.Tests 
               
-
-              
         - name: Run tests
-          continue-on-error: true
           run: |
             dotnet test GraduationProject.Tests --collect:"XPlat Code Coverage" --results-directory coverage  --logger "trx;LogFileName=test-results.trx" --logger "html;LogFileName=test-results.html"
         
         - name: Archive Test Result
+          if: always()
           uses: actions/upload-artifact@v7
           with:
             name: "test-results_on_${{matrix.dotnet_version}}.html"
