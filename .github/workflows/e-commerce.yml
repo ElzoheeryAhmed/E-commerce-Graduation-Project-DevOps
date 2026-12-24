@@ -20,7 +20,7 @@ jobs:
           uses: actions/setup-dotnet@v6
           with:
             dotnet-version: '${{matrix.dotnet_version}}.0.x'
-            
+
         - name: Set target framework
           run: |
             sed -i "s|<TargetFramework>.*</TargetFramework>|<TargetFramework>net${{ matrix.dotnet_version }}.0</TargetFramework>|" \
@@ -34,11 +34,9 @@ jobs:
         - name: Archive Test Result
           uses: actions/upload-artifact@v7
           with:
-            name: "test-results.html"
+            name: "test-results_on_${{matrix.dotnet_version}}.html"
             path: coverage
             retention-days: 0
-
-
      
         - name: Install ReportGenerator
           run: |
