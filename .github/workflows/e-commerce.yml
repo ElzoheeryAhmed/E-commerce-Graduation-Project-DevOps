@@ -21,10 +21,11 @@ jobs:
             dotnet test GraduationProject.Tests --collect:"XPlat Code Coverage" --results-directory coverage
             ls -R
           
-#        - name: Generate coverage report
-#          run: |
-#            reportgenerator -reports:"coverage/**/coverage.cobertura.xml" -targetdir:coverage-report -reporttypes:"Html;TextSummary" -classfilters:"-GraduationProject.Migrations.*"
-    
+        - name: Generate coverage report
+          run: |
+            reportgenerator -reports:"coverage/**/coverage.cobertura.xml" -targetdir:coverage-report -reporttypes:"Html;TextSummary" -classfilters:"-GraduationProject.Migrations.*"
+            cat coverage-report/Summary.txt
+
 
 
 
