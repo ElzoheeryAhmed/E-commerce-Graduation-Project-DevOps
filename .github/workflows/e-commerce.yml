@@ -29,7 +29,10 @@ jobs:
               GraduationProject.Tests/GraduationProject.Tests.csproj
         
         - name: Restore dependencies
-          run: dotnet restore GraduationProject.Tests      
+          run: |
+            dotnet restore GraduationProject.Tests  --verbosity normal
+            dotnet list GraduationProject.Tests package
+            dotnet list GraduationProject package      
               
         - name: Run tests
           run: |
