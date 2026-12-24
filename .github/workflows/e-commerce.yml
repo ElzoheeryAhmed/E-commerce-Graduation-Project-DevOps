@@ -28,11 +28,20 @@ jobs:
               GraduationProject/GraduationProject.csproj \
               GraduationProject.Tests/GraduationProject.Tests.csproj
         
+        - name: Cache NuGet packages
+          uses: actions/cache@v5
+          with:
+            path: ~/.nuget/packages   # In the runner machine files to be cached after the job ended 
+            key: nuget-${{ runner.os }}-net${{ matrix.dotnet_version }}-${{ hashFiles('**/*.csproj') }}
+            #restore-keys: |
+            #  nuget-${{ runner.os }}-net${{ matrix.dotnet_version }}-
+
         - name: Restore dependencies
           run: |
-            dotnet restore GraduationProject.Tests  --verbosity normal
+            dotnet restore GraduationProject.Tests 
             dotnet list GraduationProject.Tests package
             dotnet list GraduationProject package      
+            
               
         - name: Run tests
           run: |
