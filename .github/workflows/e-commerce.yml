@@ -20,10 +20,16 @@ jobs:
           uses: actions/setup-dotnet@v6
           with:
             dotnet-version: '${{matrix.dotnet_version}}.0.x'
-        
+            
+        - name: Set target framework
+          run: |
+            sed -i "s|<TargetFramework>.*</TargetFramework>|<TargetFramework>net${{ matrix.dotnet_version }}.0</TargetFramework>|" \
+              GraduationProject/GraduationProject.csproj \
+              GraduationProject.Tests/GraduationProject.Tests.csproj
+              
         - name: Run tests with coverage
           run: |
-            dotnet test GraduationProject.Tests -p:TargetFramework=net${{ matrix.dotnet_version }}.0 --collect:"XPlat Code Coverage" --results-directory coverage  --logger "trx;LogFileName=test-results.trx" --logger "html;LogFileName=test-results.html"
+            dotnet test GraduationProject.Tests --collect:"XPlat Code Coverage" --results-directory coverage  --logger "trx;LogFileName=test-results.trx" --logger "html;LogFileName=test-results.html"
         
         - name: Archive Test Result
           uses: actions/upload-artifact@v7
