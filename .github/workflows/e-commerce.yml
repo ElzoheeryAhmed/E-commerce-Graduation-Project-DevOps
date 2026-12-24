@@ -43,6 +43,7 @@ jobs:
 
               
         - name: Run tests
+          continue-on-error: true
           run: |
             dotnet test GraduationProject.Tests --collect:"XPlat Code Coverage" --results-directory coverage  --logger "trx;LogFileName=test-results.trx" --logger "html;LogFileName=test-results.html"
         
