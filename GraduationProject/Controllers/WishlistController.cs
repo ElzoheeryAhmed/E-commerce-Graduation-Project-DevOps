@@ -133,12 +133,6 @@ namespace GraduationProject.Controllers
                     return Conflict("This item is exist before,only you can remove or update its quantity");
                 }
 
-                var isWishlistExist = await _context.WishlistItems.AnyAsync(i => ((i.CustomerId == userId) && (i.Name == dto.Name)));
-                if (isWishlistExist)
-                {
-                    return NotFound($"This is no wishlist with this name:{dto.Name}");
-                }
-
 
                 var wishlistItem = new WishlistItem();
 

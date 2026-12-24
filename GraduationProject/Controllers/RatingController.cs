@@ -7,6 +7,8 @@ using GraduationProject.Models.Dto;
 using GraduationProject.Repository.Extensions;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
 
 namespace GraduationProject.Controllers
 {
@@ -107,6 +109,7 @@ namespace GraduationProject.Controllers
 		[ProducesResponseType(StatusCodes.Status201Created)]
 		[ProducesResponseType(StatusCodes.Status400BadRequest)]
 		[ProducesResponseType(StatusCodes.Status500InternalServerError)]
+		[Authorize(Roles = "User,Admin")]
 		public async Task<IActionResult> CreateRating([FromBody] RatingCreateDto ratingDto) {
 			if (!ModelState.IsValid) {
 				_logger.LogInformation($"Failed POST attempt in {nameof(CreateRating)}. The request body is not valid.");
@@ -115,6 +118,7 @@ namespace GraduationProject.Controllers
 			}
 			
 			try {
+				ratingDto.UserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 				var rating = _mapper.Map<Rating>(ratingDto);
 				
 				var exists = await _unitOfWork.Ratings.ExistsAsync(r => r.ProductId == rating.ProductId && r.UserId == rating.UserId);
@@ -161,6 +165,7 @@ namespace GraduationProject.Controllers
 		[ProducesResponseType(StatusCodes.Status400BadRequest)]
 		[ProducesResponseType(StatusCodes.Status404NotFound)]
 		[ProducesResponseType(StatusCodes.Status500InternalServerError)]
+		[Authorize(Roles = "User,Admin")]
 		public async Task<IActionResult> UpdateRating(string userId, string productId, [FromBody] RatingUpdateDto ratingDto) {
 			if (!ModelState.IsValid) {
 				_logger.LogInformation($"Invalid PUT attempt in {nameof(UpdateRating)}. The request body is not valid.");
@@ -173,6 +178,8 @@ namespace GraduationProject.Controllers
 				
 				return BadRequest("The user id and product id in the request body do not match the ones in the request url.");
 			}
+			if (userId != User.FindFirst(ClaimTypes.NameIdentifier)?.Value)
+    			return Forbid();
 			
 			try {
 				var rating = _mapper.Map<Rating>(ratingDto);
@@ -225,13 +232,15 @@ namespace GraduationProject.Controllers
 		[ProducesResponseType(StatusCodes.Status400BadRequest)]
 		[ProducesResponseType(StatusCodes.Status404NotFound)]
 		[ProducesResponseType(StatusCodes.Status500InternalServerError)]
+		[Authorize(Roles = "User,Admin")]
 		public async Task<IActionResult> DeleteRating(string userId, string productId) {
 			if (userId == null || productId == null) {
 				_logger.LogInformation($"Invalid DELETE attempt in {nameof(DeleteRating)}. Either the user id or product id is null.");
 				
 				return BadRequest(ModelState);
 			}
-			
+			if (userId != User.FindFirst(ClaimTypes.NameIdentifier)?.Value && !User.IsInRole("Admin"))
+    			return Forbid();
 			try {
 				EntityFieldsFilter fieldsFilters = new EntityFieldsFilter() { OnlySelectFields = "RatingValue",  FieldsToExclude = "User,Product,UserId,ProductId,Timestamp" };
 				Expression<Func<Rating, Rating>> selectExpression = QueryableExtensions<Rating>.EntityFieldsSelector(fieldsFilters);
@@ -251,9 +260,11 @@ namespace GraduationProject.Controllers
 				// Updating the VoteAverage and VoteCount properties of the product.
 				Product product = await _unitOfWork.Products.GetByAsync(p => p.Id == productId);
 				
-				product.VoteAverage = (product.VoteAverage*product.VoteCount - rating.RatingValue)/(product.VoteCount - 1);
+				product.VoteAverage = product.VoteCount <= 1
+					? 0
+					: (product.VoteAverage * product.VoteCount - rating.RatingValue) / (product.VoteCount - 1);
 				product.VoteCount--;
-				
+
 				await _unitOfWork.Save();
 				
 				return NoContent();

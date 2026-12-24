@@ -7,6 +7,9 @@ using GraduationProject.Models;
 using GraduationProject.Models.Dto;
 using GraduationProject.Repository.Extensions;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
+using Microsoft.AspNetCore.Authorization;
+
 
 namespace GraduationProject.Controllers
 {
@@ -140,6 +143,7 @@ namespace GraduationProject.Controllers
 		[ProducesResponseType(StatusCodes.Status201Created)]
 		[ProducesResponseType(StatusCodes.Status400BadRequest)]
 		[ProducesResponseType(StatusCodes.Status500InternalServerError)]
+		[Authorize(Roles = "User,Admin")]
 		public async Task<IActionResult> CreateReview([FromBody] ReviewCreateDto reviewDto) {
 			if (!ModelState.IsValid) {
 				_logger.LogInformation($"Invalid POST attempt in {nameof(CreateReview)}. The request body is not valid.");
@@ -149,6 +153,7 @@ namespace GraduationProject.Controllers
 			
 			try {
 				var review = _mapper.Map<Review>(reviewDto);
+				review.UserId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 				
 				// Create an anonymous object to hold the strings with their names.
 				var requestBody = new
@@ -199,11 +204,12 @@ namespace GraduationProject.Controllers
 		/// <response code="400">If the review is not valid.</response>
 		/// <response code="404">If the review is not found.</response>
 		/// <response code="500">If an internal server error occurs.</response>
-		[HttpPut("id")]
+		[HttpPut("{id}")]
 		[ProducesResponseType(StatusCodes.Status200OK)]
 		[ProducesResponseType(StatusCodes.Status400BadRequest)]
 		[ProducesResponseType(StatusCodes.Status404NotFound)]
 		[ProducesResponseType(StatusCodes.Status500InternalServerError)]
+		[Authorize(Roles = "User,Admin")]
 		public async Task<IActionResult> UpdateReview(int id, [FromBody] ReviewUpdateDto reviewDto) {
 			if (!ModelState.IsValid) {
 				_logger.LogInformation($"Invalid PUT attempt in {nameof(UpdateReview)}. The request body is not valid.");
@@ -224,6 +230,9 @@ namespace GraduationProject.Controllers
 					
 					return BadRequest($"Invalid PUT attempt in {nameof(UpdateReview)}. Could not find any reviews with id={id}.");
 				}
+				if (existingReview.UserId != User.FindFirst(ClaimTypes.NameIdentifier)?.Value)
+					return Forbid();
+				
 				
 				existingReview.Timestamp = DateTime.Now;
 				
@@ -282,19 +291,27 @@ namespace GraduationProject.Controllers
 		[ProducesResponseType(StatusCodes.Status400BadRequest)]
 		[ProducesResponseType(StatusCodes.Status404NotFound)]
 		[ProducesResponseType(StatusCodes.Status500InternalServerError)]
+		[Authorize(Roles = "User,Admin")]
 		public async Task<IActionResult> DeleteReview(int id) {
 			try {
-				var exists = await _unitOfWork.Reviews.ExistsAsync(r => r.Id == id);
 				
-				if (!exists) {
+				var review = await _unitOfWork.Reviews.GetByAsync(r => r.Id == id, asNoTracking: true);
+
+				if (review == null)
+				{
 					_logger.LogInformation($"Invalid DELETE attempt in {nameof(DeleteReview)}. No reviews exist with id={id}.");
-					
-					return NotFound($"Invalid DELETE attempt in {nameof(DeleteReview)}. No reviews exist with id={id}.");
+					return NotFound($"No reviews exist with id={id}.");
 				}
-				
+
+				var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+				if (review.UserId != userId && !User.IsInRole("Admin"))
+				{
+					return Forbid();
+				}
+
 				await _unitOfWork.Reviews.DeleteAsync(r => r.Id == id);
 				await _unitOfWork.Save();
-				
+
 				return NoContent();
 			}
 			catch (Exception ex) {

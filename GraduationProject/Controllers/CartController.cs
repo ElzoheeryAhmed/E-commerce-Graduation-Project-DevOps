@@ -189,7 +189,7 @@ namespace GraduationProject.Controllers
             {
 
                 //Validation of CartItem
-                var item = await _context.CartItems.FindAsync(userId, ProductId);
+                var item = await _context.CartItems.FindAsync(userId, ProductId.ProductId);
                 if (item is null)
                 {
                     return NotFound();

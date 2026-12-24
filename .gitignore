@@ -1,6 +1,7 @@
 # Build output
 bin/
 obj/
+.Program.cs.swp
 
 # IDE and user files
 .vs/
@@ -33,3 +34,9 @@ Thumbs.db
 .terraform
 .terraform/
 infra.tar.bz2
+
+
+#Testing files
+coverage/
+coverage-report/
+testing-script

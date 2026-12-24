@@ -8,7 +8,7 @@ using GraduationProject.Models;
 using GraduationProject.Models.Dto;
 using GraduationProject.Models.ModelEnums;
 using GraduationProject.Repository.Extensions;
-
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Newtonsoft.Json;
 
@@ -140,6 +140,7 @@ namespace GraduationProject.Controllers
 		[ProducesResponseType(StatusCodes.Status201Created)]
 		[ProducesResponseType(StatusCodes.Status400BadRequest)]
 		[ProducesResponseType(StatusCodes.Status500InternalServerError)]
+		[Authorize(Roles = "Admin")]
 		public async Task<IActionResult> CreateProduct([FromBody] ProductCreateDto productDto) {
 			if (!ModelState.IsValid) {
 				_logger.LogInformation($"Invalid POST attempt in {nameof(CreateProduct)}. The request body is not valid.");
@@ -213,6 +214,7 @@ namespace GraduationProject.Controllers
 		[ProducesResponseType(StatusCodes.Status400BadRequest)]
 		[ProducesResponseType(StatusCodes.Status404NotFound)]
 		[ProducesResponseType(StatusCodes.Status500InternalServerError)]
+		[Authorize(Roles = "Admin")]
 		public async Task<IActionResult> UpdateProduct(string id, [FromBody] ProductUpdateDto productDto) {
 			if (!ModelState.IsValid) {
 				_logger.LogInformation($"Invalid PUT attempt in {nameof(UpdateProduct)}. The request body is not valid.");
@@ -315,6 +317,7 @@ namespace GraduationProject.Controllers
 		[ProducesResponseType(StatusCodes.Status400BadRequest)]
 		[ProducesResponseType(StatusCodes.Status404NotFound)]
 		[ProducesResponseType(StatusCodes.Status500InternalServerError)]
+		[Authorize(Roles = "Admin")]
 		public async Task<IActionResult> DeleteProduct(string id) {
 			if (id == null) {
 				_logger.LogInformation($"Invalid DELETE attempt in {nameof(DeleteProduct)}. No id provided.");

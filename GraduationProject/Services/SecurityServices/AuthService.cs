@@ -56,12 +56,7 @@ namespace GraduationProject.Services.SecurityServices
 
 
             //now we add role to the user
-            if(dto.Role==Role.User)
-                await _userManager.AddToRoleAsync(user, "User");
-            else
-            {
-                await _userManager.AddToRoleAsync(user, "Admin");
-            }
+            await _userManager.AddToRoleAsync(user, "User");
 
             //we don`t settle with registration we will authenticate it
             //create token for the register user
