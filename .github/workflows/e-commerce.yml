@@ -39,9 +39,8 @@ jobs:
         - name: Restore dependencies
           run: |
             dotnet restore GraduationProject.Tests 
-            dotnet list GraduationProject.Tests package
-            dotnet list GraduationProject package      
-            
+              
+
               
         - name: Run tests
           run: |
