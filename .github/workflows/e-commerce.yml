@@ -23,8 +23,9 @@ jobs:
         - name: Archive Test Result
           uses: actions/upload-artifact@v7
           with:
-            name:
-            path:
+            name: "test-results.html"
+            path: coverage
+
      
         - name: Install ReportGenerator
           run: |
