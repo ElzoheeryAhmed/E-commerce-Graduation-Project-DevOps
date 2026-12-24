@@ -6,6 +6,9 @@ on:
 jobs:
     unit-testing:
         name: Unit Testing
+        strategy:
+            matrix:
+                dotnet_version: [6,7,8,9,10]
         runs-on: ubuntu-latest
         steps:    
         - name: Checkout Repository
@@ -14,7 +17,7 @@ jobs:
         - name: Setup .NET version 6.0
           uses: actions/setup-dotnet@v6
           with:
-            dotnet-version: '6.0.x'
+            dotnet-version: '${{matrix.dotnet_version}}.0.x'
         
         - name: Run tests with coverage
           run: |
@@ -25,6 +28,8 @@ jobs:
           with:
             name: "test-results.html"
             path: coverage
+            retention-days: 0
+
 
      
         - name: Install ReportGenerator
