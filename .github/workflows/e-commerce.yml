@@ -11,8 +11,8 @@ jobs:
             max-parallel: 6
             matrix:
                 dotnet_version: [6,7,8,9,10]
-                os: [ubuntu-latest, macos-latest]
-        runs-on: ${{matrix.os}}
+        runs-on: ubuntu-latest
+        
         steps:    
         - name: Checkout Repository
           uses: actions/checkout@v4
@@ -27,10 +27,13 @@ jobs:
             sed -i "s|<TargetFramework>.*</TargetFramework>|<TargetFramework>net${{ matrix.dotnet_version }}.0</TargetFramework>|" \
               GraduationProject/GraduationProject.csproj \
               GraduationProject.Tests/GraduationProject.Tests.csproj
+        
+        - name: Restore dependencies
+          run: dotnet restore GraduationProject.Tests      
               
-        - name: Run tests with coverage
+        - name: Run tests
           run: |
-            dotnet test GraduationProject.Tests --collect:"XPlat Code Coverage" --results-directory coverage  --logger "trx;LogFileName=test-results.trx" --logger "html;LogFileName=test-results.html"
+            dotnet test GraduationProject.Tests --collect:"XPlat Code Coverage" --results-directory coverage  --logger "trx;LogFileName=test-results.trx" --logger "html;LogFileName=test-results${{matrix.dotnet_version}}.html"
         
         - name: Archive Test Result
           uses: actions/upload-artifact@v7
