@@ -102,7 +102,7 @@ jobs:
     
     docker:
       name: Push image to docker hub
-      needs: [unit-testing,code-coverage]
+      needs: [unit-testing, code-coverage]
       runs-on: ubuntu-latest
       steps:
         - name: Checkout Repository
