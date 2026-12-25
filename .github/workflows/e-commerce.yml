@@ -8,7 +8,7 @@ jobs:
         name: Unit Testing
         strategy:
             fail-fast: false
-            max-parallel: 6
+            max-parallel: 5
             matrix:
                 dotnet_version: [6,7,8,9,10]
         runs-on: ubuntu-latest
@@ -22,7 +22,7 @@ jobs:
           with:
             dotnet-version: '${{matrix.dotnet_version}}.0.x'
 
-        - name: Set target framework
+        - name: Set Target Framework
           run: |
             sed -i "s|<TargetFramework>.*</TargetFramework>|<TargetFramework>net${{ matrix.dotnet_version }}.0</TargetFramework>|" \
               GraduationProject/GraduationProject.csproj \
@@ -33,8 +33,8 @@ jobs:
           with:
             path: ~/.nuget/packages   # In the runner machine files to be cached after the job ended 
             key: nuget-${{ runner.os }}-net${{ matrix.dotnet_version }}-${{ hashFiles('**/*.csproj') }}
-            #restore-keys: |
-            #  nuget-${{ runner.os }}-net${{ matrix.dotnet_version }}-
+            restore-keys: |
+              nuget-${{ runner.os }}-net${{ matrix.dotnet_version }}-
 
         - name: Restore dependencies
           run: |
@@ -48,19 +48,53 @@ jobs:
           if: always()
           uses: actions/upload-artifact@v7
           with:
-            name: "test-results_on_${{matrix.dotnet_version}}.html"
+            name: "test-results_on_${{ runner.os }}-net${{matrix.dotnet_version}}.html"
             path: coverage/test-results.html
             retention-days: 0
-     
-        - name: Install ReportGenerator
-          run: |
-            dotnet tool install --global dotnet-reportgenerator-globaltool --version 5.1.26
-            echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
+        
+        - name: Upload raw coverage
+          if: always()
+          uses: actions/upload-artifact@v7
+          with:
+            name: coverage-raw_on_${{ runner.os }}-net${{ matrix.dotnet_version }}
+            path: coverage/**/coverage.cobertura.xml    
+            
+    coverage:
+      name:  coverage job
+      needs: [unit-testing]
+      strategy:
+        fail-fast: false
+        max-parallel: 5
+        matrix:
+            dotnet_version: [6,7,8,9,10]
+      runs-on: ubuntu-latest
+      
+      steps:  
+      - name: Checkout Repository
+        uses: actions/checkout@v4
 
-        - name: Generate coverage report
-          run: |
-            reportgenerator -reports:"coverage/**/coverage.cobertura.xml" -targetdir:coverage-report -reporttypes:"Html;TextSummary" -classfilters:"-GraduationProject.Migrations.*"
-            cat coverage-report/Summary.txt
+      - name: Install ReportGenerator
+        run: |
+          dotnet tool install --global dotnet-reportgenerator-globaltool --version 5.5.0
+          echo "$HOME/.dotnet/tools" >> "$GITHUB_PATH"
+
+      - name: Download raw coverage
+        uses: actions/download-artifact@v8
+        with:
+          name: coverage-raw_on_${{ runner.os }}-net${{ matrix.dotnet_version }}
+          path: coverage   #Add this artifact in this directory 
+
+      - name: Generate coverage report
+        run: |
+          reportgenerator -reports:"coverage/**/coverage.cobertura.xml" -targetdir:coverage-report -reporttypes:"Html;TextSummary" -classfilters:"-GraduationProject.Migrations.*"
+          cat coverage-report/Summary.txt
+        
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-report_on_${{ runner.os }}-net${{ matrix.dotnet_version }}
+          path: coverage-report    
+
 
 
 
