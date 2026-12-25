@@ -2,7 +2,7 @@ name: e-commerce application workflow
 
 on:
     push:
-   
+    workflow_dispatch:
 
 jobs:
     unit-testing:
@@ -119,8 +119,8 @@ jobs:
           with:
             context: .
             push: true
-            tags: e-commerce:${{github.sha}}  
-              
+            tags: ${{ vars.DOCKERHUB_USERNAME }}/e-commerce:${{github.sha}}  
+
              
 
     
