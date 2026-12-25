@@ -57,11 +57,14 @@ jobs:
           uses: actions/upload-artifact@v7
           with:
             name: coverage-raw_on_${{ runner.os }}-net${{ matrix.dotnet_version }}
-            path: coverage/**/coverage.cobertura.xml    
+            path: coverage/**/coverage.cobertura.xml  
+            retention-days: 0
+  
             
     coverage:
       name:  coverage job
       needs: [unit-testing]
+      if: ${{!cancelled()}}
       strategy:
         fail-fast: false
         max-parallel: 5
@@ -93,7 +96,9 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: coverage-report_on_${{ runner.os }}-net${{ matrix.dotnet_version }}
-          path: coverage-report    
+          path: coverage-report
+          retention-days: 0
+    
 
 
 
