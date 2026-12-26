@@ -121,13 +121,13 @@ jobs:
             push: false
             tags: ${{ vars.DOCKERHUB_USERNAME }}/e-commerce:${{github.sha}}  
         
-        - name: Build Database Image
-          uses: docker/build-push-action@v7
-          with:
-            context: ./GraduationProject.Tests
-            push: true
-            tags: ${{ vars.DOCKERHUB_USERNAME }}/database:latest 
-            secrets: sa_password=${{ secrets.SA_PASSWORD }}
+        #- name: Build Database Image
+        #  uses: docker/build-push-action@v7
+        #  with:
+        #    context: ./GraduationProject.Tests
+        #    push: true
+        #    tags: ${{ vars.DOCKERHUB_USERNAME }}/database:latest 
+        #    secrets: sa_password=${{ secrets.SA_PASSWORD }}
 
         - name: Test Docker Image
           env:
