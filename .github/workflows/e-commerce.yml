@@ -164,6 +164,12 @@ jobs:
             exit 1
 
 
+        - name: Push Image
+          uses: docker/build-push-action@v7  #It will use the cached image built above
+          with:
+            context: .
+            push: true
+            tags: ${{ vars.DOCKERHUB_USERNAME }}/e-commerce:${{github.sha}}     
              
 
     
