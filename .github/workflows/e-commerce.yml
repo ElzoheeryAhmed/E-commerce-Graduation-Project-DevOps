@@ -127,7 +127,7 @@ jobs:
             context: ./GraduationProject.Tests
             push: true
             tags: ${{ vars.DOCKERHUB_USERNAME }}/database:latest 
-            
+            secrets: sa_password=${{ secrets.SA_PASSWORD }}
 
         - name: Test Docker Image
           run: |
