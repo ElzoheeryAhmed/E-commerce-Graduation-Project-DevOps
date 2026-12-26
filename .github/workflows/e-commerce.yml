@@ -130,37 +130,36 @@ jobs:
             secrets: sa_password=${{ secrets.SA_PASSWORD }}
 
         - name: Test Docker Image
+          env:
+            SA_PASSWORD: ${{ secrets.SA_PASSWORD }}
           run: |
-            docker run --name database -d \
-            -p 1433:1433 \
-            -e MSSQL_SA_PASSWORD="bphkGjV3zq6rhXX" \
-            ${{ vars.DOCKERHUB_USERNAME }}/database:latest \
+            docker network create test-net
+
+            docker run --name database -d --network test-net \
+              -e MSSQL_SA_PASSWORD="$SA_PASSWORD" \
+              ${{ vars.DOCKERHUB_USERNAME }}/database:latest
+
+            docker run --name e-commerce -d --network test-net \
+              -p 80:80 \
+              -e ASPNETCORE_ENVIRONMENT=Development \
+              -e Database__Host=database \
+              -e Database__Name=ecommerce \
+              -e Database__Username=sa \
+              -e Database__Password="$SA_PASSWORD" \
+              ${{ vars.DOCKERHUB_USERNAME }}/e-commerce:${{ github.sha }}
             
-            sleep 5
-
-
-
-            docker run --name e-commerce -d \
-            -p 80:80 \
-            -e ASPNETCORE_ENVIRONMENT=Development \
-            -e databasename \
-            -e username \
-            -e databasepassword \
-            ${{ vars.DOCKERHUB_USERNAME }}/e-commerce:${{github.sha}} 
-
             export IP=$( docker inspect -f '{{range.NetworkSettings.Networks}}{{.IPAddress}}{{end}}' e-commerce )
             echo $IP
 
-            for i in {1..15};
-            do
-              if wget -q -O /dev/null http://$IP:80/swagger/index.html;
-              then
+            for i in {1..30}; do
+              if wget -q -O /dev/null http://$IP/api/product; then
                 echo "App is up"
                 exit 0
               fi
               sleep 2
             done
 
+            docker logs database
             docker logs e-commerce
             exit 1
 
