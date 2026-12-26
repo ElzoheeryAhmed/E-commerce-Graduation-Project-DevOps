@@ -114,12 +114,36 @@ jobs:
             username: ${{ vars.DOCKERHUB_USERNAME }}
             password: ${{ secrets.DOCKERHUB_TOKEN }}
         
-        - name: Build and push
+        - name: Build Image
           uses: docker/build-push-action@v7
           with:
             context: .
-            push: true
+            push: false
             tags: ${{ vars.DOCKERHUB_USERNAME }}/e-commerce:${{github.sha}}  
+        
+        - name: Test Docker Image
+          run: |
+            docker run --name e-commerce -d \
+            -p 80:80 \
+            -e ASPNETCORE_ENVIRONMENT=Development \
+            ${{ vars.DOCKERHUB_USERNAME }}/e-commerce:${{github.sha}} 
+
+            export IP=$( docker inspect -f '{{range.NetworkSettings.Networks}}{{.IPAddress}}{{end}}' e-commerce )
+            echo $IP
+
+            for i in {1..15};
+            do
+              if wget -q -O /dev/null http://$IP:80/;
+              then
+                echo "App is up"
+                exit 0
+              fi
+              sleep 2
+            done
+
+            docker logs e-commerce
+            exit 1
+
 
              
 
