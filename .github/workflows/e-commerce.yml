@@ -121,11 +121,31 @@ jobs:
             push: false
             tags: ${{ vars.DOCKERHUB_USERNAME }}/e-commerce:${{github.sha}}  
         
+        - name: Build Database Image
+          uses: docker/build-push-action@v7
+          with:
+            context: ./GraduationProject.Tests
+            push: true
+            tags: ${{ vars.DOCKERHUB_USERNAME }}/database:latest 
+            
+
         - name: Test Docker Image
           run: |
+            docker run --name database -d \
+            -p 1433:1433 \
+            -e MSSQL_SA_PASSWORD="bphkGjV3zq6rhXX" \
+            ${{ vars.DOCKERHUB_USERNAME }}/database:latest \
+            
+            sleep 5
+
+
+
             docker run --name e-commerce -d \
             -p 80:80 \
             -e ASPNETCORE_ENVIRONMENT=Development \
+            -e databasename \
+            -e username \
+            -e databasepassword \
             ${{ vars.DOCKERHUB_USERNAME }}/e-commerce:${{github.sha}} 
 
             export IP=$( docker inspect -f '{{range.NetworkSettings.Networks}}{{.IPAddress}}{{end}}' e-commerce )

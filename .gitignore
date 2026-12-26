@@ -23,6 +23,7 @@ appsettings.Development.json
 *.bacpac/
 *.7z
 *.7z.*
+#*.bak
 
 # OS files
 .DS_Store
