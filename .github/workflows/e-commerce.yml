@@ -133,7 +133,7 @@ jobs:
 
             for i in {1..15};
             do
-              if wget -q -O /dev/null http://$IP:80/api/product;
+              if wget -q -O /dev/null http://$IP:80/swagger/index.html;
               then
                 echo "App is up"
                 exit 0
