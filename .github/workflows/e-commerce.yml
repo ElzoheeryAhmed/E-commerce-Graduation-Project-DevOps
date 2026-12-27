@@ -179,7 +179,7 @@ jobs:
             push: true
             tags: |
              ${{ vars.DOCKERHUB_USERNAME }}/e-commerce:${{github.sha}}
-             ghcr.io/${{ vars.DOCKERHUB_USERNAME }}/e-commerce:${{github.sha}}
+             ghcr.io/${{ github.actor}}/e-commerce:${{github.sha}}
 
 
              
