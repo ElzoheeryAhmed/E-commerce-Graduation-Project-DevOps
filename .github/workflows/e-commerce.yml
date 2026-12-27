@@ -104,6 +104,8 @@ jobs:
       name: Push image to docker hub
       needs: [unit-testing, code-coverage]
       runs-on: ubuntu-latest
+      permissions:
+        packages: write
       steps:
         - name: Checkout Repository
           uses: actions/checkout@v4
@@ -118,7 +120,7 @@ jobs:
           uses: docker/login-action@v4
           with:
             registry: ghcr.io
-            username: ${{ github.actor }}
+            username: ${{ github.repository_owner }}
             password: ${{ secrets.GITHUB_TOKEN }}    
         
         - name: Build Image
@@ -174,7 +176,7 @@ jobs:
         - name: Set GHCR image name
           run: | 
             echo "GHCR_IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/e-commerce" >> "$GITHUB_ENV"
-            echo ${{github.repository_owner}}
+            
 
         - name: Push Image
           uses: docker/build-push-action@v7  #It will use the cached image built above
