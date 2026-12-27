@@ -159,6 +159,7 @@ jobs:
               sleep 2
             done
 
+            
             docker logs database
             docker logs e-commerce
             exit 1
@@ -175,9 +176,6 @@ jobs:
 
 
              
-
-    
-
 
 
 
