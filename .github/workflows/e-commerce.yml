@@ -169,7 +169,11 @@ jobs:
           with:
             context: .
             push: true
-            tags: ${{ vars.DOCKERHUB_USERNAME }}/e-commerce:${{github.sha}}     
+            tags: |
+             ${{ vars.DOCKERHUB_USERNAME }}/e-commerce:${{github.sha}}
+             ghcr.io/${{ vars.DOCKERHUB_USERNAME }}/e-commerce:${{github.sha}}
+
+
              
 
     
