@@ -111,8 +111,7 @@ jobs:
           image: elzoheery/database:latest
           env:
             MSSQL_SA_PASSWORD: ${{ secrets.SA_PASSWORD }}
-            ports:
-              - 1433:1433
+            ports: 1433:1433
 
       steps:
         - name: Checkout Repository
