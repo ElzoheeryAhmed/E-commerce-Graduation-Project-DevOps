@@ -171,6 +171,8 @@ jobs:
             docker logs e-commerce
             exit 1
 
+        - name: Set GHCR image name
+          run: echo "GHCR_IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/e-commerce" >> "$GITHUB_ENV"
 
         - name: Push Image
           uses: docker/build-push-action@v7  #It will use the cached image built above
@@ -179,7 +181,7 @@ jobs:
             push: true
             tags: |
              ${{ vars.DOCKERHUB_USERNAME }}/e-commerce:${{github.sha}}
-             ghcr.io/${{ github.actor}}/e-commerce:${{github.sha}}
+             ghcr.io/${{env.GHCR_IMAGE}}/e-commerce:${{github.sha}}
 
 
              
