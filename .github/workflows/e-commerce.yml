@@ -189,7 +189,7 @@ jobs:
           env:
             SA_PASSWORD: ${{ secrets.SA_PASSWORD }}
           run: |
-            docker run --name e-commerce -d --network test-net \
+            docker run --name e-commerce -d  \
               -p 80:80 \
               -e ASPNETCORE_ENVIRONMENT=Development \
               -e Database__Host=localhost \
