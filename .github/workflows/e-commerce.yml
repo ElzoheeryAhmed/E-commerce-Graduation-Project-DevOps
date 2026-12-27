@@ -106,6 +106,14 @@ jobs:
       runs-on: ubuntu-latest
       permissions:
         packages: write
+      services:
+        database:
+          image: elzoheery/database:latest
+          env:
+            MSSQL_SA_PASSWORD: ${{ secrets.SA_PASSWORD }}
+            ports:
+              - 1433:1433
+
       steps:
         - name: Checkout Repository
           uses: actions/checkout@v4
@@ -138,20 +146,54 @@ jobs:
         #    tags: ${{ vars.DOCKERHUB_USERNAME }}/database:latest 
         #    secrets: sa_password=${{ secrets.SA_PASSWORD }}
 
+        # - name: Test Docker Image
+        #   env:
+        #     SA_PASSWORD: ${{ secrets.SA_PASSWORD }}
+        #   run: |
+        #     docker network create test-net
+
+        #     docker run --name database -d --network test-net \
+        #       -e MSSQL_SA_PASSWORD="$SA_PASSWORD" \
+        #       ${{ vars.DOCKERHUB_USERNAME }}/database:latest
+
+        #     docker run --name e-commerce -d --network test-net \
+        #       -p 80:80 \
+        #       -e ASPNETCORE_ENVIRONMENT=Development \
+        #       -e Database__Host=database \
+        #       -e Database__Name=ecommerce \
+        #       -e Database__Username=sa \
+        #       -e Database__Password="$SA_PASSWORD" \
+        #       ${{ vars.DOCKERHUB_USERNAME }}/e-commerce:${{ github.sha }}
+            
+        #     export IP=$( docker inspect -f '{{range.NetworkSettings.Networks}}{{.IPAddress}}{{end}}' e-commerce )
+        #     echo $IP
+
+        #     for i in {1..30}; do
+        #       if wget -q -O /dev/null http://$IP/api/product; then
+        #         echo "App is up"
+        #         exit 0
+        #       fi
+        #       sleep 2
+        #     done
+
+            
+        #     docker logs database
+        #     docker logs e-commerce
+        #     exit 1
+
+
+
+
+
+      
         - name: Test Docker Image
           env:
             SA_PASSWORD: ${{ secrets.SA_PASSWORD }}
           run: |
-            docker network create test-net
-
-            docker run --name database -d --network test-net \
-              -e MSSQL_SA_PASSWORD="$SA_PASSWORD" \
-              ${{ vars.DOCKERHUB_USERNAME }}/database:latest
-
             docker run --name e-commerce -d --network test-net \
               -p 80:80 \
               -e ASPNETCORE_ENVIRONMENT=Development \
-              -e Database__Host=database \
+              -e Database__Host=localhost \
               -e Database__Name=ecommerce \
               -e Database__Username=sa \
               -e Database__Password="$SA_PASSWORD" \
@@ -172,6 +214,9 @@ jobs:
             docker logs database
             docker logs e-commerce
             exit 1
+
+
+
 
         - name: Set GHCR image name
           run: | 
