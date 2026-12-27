@@ -111,7 +111,7 @@ jobs:
           image: elzoheery/database:latest
           env:
             MSSQL_SA_PASSWORD: ${{ secrets.SA_PASSWORD }}
-            ports: 1433:1433
+          ports: 1433:1433
 
       steps:
         - name: Checkout Repository
@@ -192,7 +192,7 @@ jobs:
             docker run --name e-commerce -d  \
               -p 80:80 \
               -e ASPNETCORE_ENVIRONMENT=Development \
-              -e Database__Host=localhost \
+              -e Database__Host=database \
               -e Database__Name=ecommerce \
               -e Database__Username=sa \
               -e Database__Password="$SA_PASSWORD" \
