@@ -185,7 +185,65 @@ jobs:
              ${{env.GHCR_IMAGE}}:${{github.sha}}
 
 
-             
+#secrets needed: [AWS_ROLE_ARN, ]
+
+    deploy:
+      name: Deploy the image to aws
+      runs-on: ubuntu-latest
+      environment: Development
+      permissions:
+        id-token: write   # tell GitHub to give it the token to authenticate it self to sts
+        contents: read    # for checkout
+      env:
+        AWS_REGION: ${{ vars.AWS_REGION }}
+        ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY }}
+        TASK_FAMILY: ${{ vars.TASK_FAMILY }}
+        CONTAINER_NAME: ${{ vars.CONTAINER_NAME }}
+        ECS_CLUSTER:  ${{ vars.ECS_CLUSTER }}
+        ECS_SERVICE:  ${{ vars.ECS_SERVICE }}     
+      
+      steps:
+
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Authenticate to AWS
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+# Assume a role and get a temporary credentials
+
+
+      - name: Authenticate docker CLI to Project ECR registry
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v1
+
+# Exactly do what we make in script , aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin <account>.dkr.ecr.us-east-1.amazonaws.com
+
+        
+      - name: Get latest task definition
+        run: | 
+          aws ecs describe-task-definition --task-definition $TASK_FAMILY --query taskDefinition > task-definition.json  
+      
+      - name: Put new image in task definition
+        id: taskdef
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: task-definition.json #created in the previous step
+          container-name: ${{ env.CONTAINER_NAME }}
+          image: elzoheery/e-commerce:3ad7efec08d4e1deee3d04bfdc67f1ef931caf3f
+
+
+      - name: Deploy to Amazon ECS service
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+          task-definition: ${{ steps.taskdef.outputs.task-definition }}
+          service: ${{ env.ECS_SERVICE }}
+          cluster: ${{ env.ECS_CLUSTER }}   
+          wait-for-service-stability: true     #Job wait until ECS has finished the deployment
+
+          
 
 
 
