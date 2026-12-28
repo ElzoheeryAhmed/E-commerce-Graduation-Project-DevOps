@@ -238,7 +238,7 @@ jobs:
         with:
           task-definition: task-definition.json #created in the previous step
           container-name: ${{ env.CONTAINER_NAME }}
-          image: elzoheery/e-commerce:3ad7efec08d4e1deee3d04bfdc67f1ef931caf3f
+          image: 106471789320.dkr.ecr.us-east-1.amazonaws.com/e-commerce@sha256:e4a3c92dc05202ef5800f259d279e01b5b51f3d2b5ba0c47b105e33d4ee018a1
 
 
       - name: Deploy to Amazon ECS service
