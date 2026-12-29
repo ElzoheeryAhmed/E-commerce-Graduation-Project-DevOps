@@ -101,7 +101,7 @@ jobs:
           retention-days: 0
     
     Image:
-      name: Push Image To ECR Registry
+      name: Image To ECR Registry
       needs: [unit-testing, code-coverage]
       environment: Development
       runs-on: ubuntu-latest
@@ -179,6 +179,7 @@ jobs:
             context: .
             push: true
             tags: |
+              ${{env.ECR_ACCOUNTID}}.dkr.ecr.${{env.AWS_REGION}}.amazonaws.com/${{env.ECR_REPOSITORY}}:${{github.sha}}
 
 
 #secrets needed: [AWS_ROLE_ARN, ]
