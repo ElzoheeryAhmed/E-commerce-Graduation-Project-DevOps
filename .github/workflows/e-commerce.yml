@@ -100,43 +100,46 @@ jobs:
           path: coverage-report
           retention-days: 0
     
-    docker:
-      name: Push image to docker hub
+    Image:
+      name: Push Image To ECR Registry
       needs: [unit-testing, code-coverage]
+      environment: Development
       runs-on: ubuntu-latest
       permissions:
         contents: read      # For private repo
-        packages: write
+        id-token: write   # tell GitHub to give it the token to authenticate it self to sts
       services:
         database:
           image: elzoheery/database:latest
           ports:
             - 1433:1433
           options: --name db  
-
+      env:
+        AWS_REGION: ${{ vars.AWS_REGION }}
+        ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY }}
+        ECR_ACCOUNTID: ${{vars.ECR_ACCOUNT_ID}}
+          
       steps:
         - name: Checkout Repository
           uses: actions/checkout@v4
 
-        - name: Login to Docker Hub
-          uses: docker/login-action@v4
-          with:   # we don`t need to add registry, It is a docker.io by default
-            username: ${{ vars.DOCKERHUB_USERNAME }}
-            password: ${{ secrets.DOCKERHUB_TOKEN }}
-
-        - name: Log in to GHCR
-          uses: docker/login-action@v4
+        - name: Authenticate to AWS
+          uses: aws-actions/configure-aws-credentials@v4
           with:
-            registry: ghcr.io
-            username: ${{ github.repository_owner }}
-            password: ${{ secrets.GITHUB_TOKEN }}    
+            role-to-assume: ${{ secrets.AWS_ECR_PUSHROLE_ARN }}
+            aws-region: ${{ env.AWS_REGION }}
+
+        - name: Authenticate docker CLI to Project ECR registry
+          id: login-ecr
+          uses: aws-actions/amazon-ecr-login@v1
+ 
         
         - name: Build Image
           uses: docker/build-push-action@v7
           with:
             context: .
             load: true
-            tags: ${{ vars.DOCKERHUB_USERNAME }}/e-commerce:${{github.sha}}  
+            tags: ${{env.ECR_ACCOUNTID}}.dkr.ecr.${{env.AWS_REGION}}.amazonaws.com/${{env.ECR_REPOSITORY}}:${{github.sha}}  
         
         
         - name: Test Docker Image 
@@ -151,7 +154,7 @@ jobs:
               -e Database__Name=ecommerce \
               -e Database__Username=sa \
               -e Database__Password=$Database__Password \
-              ${{ vars.DOCKERHUB_USERNAME }}/e-commerce:${{ github.sha }}
+              ${{env.ECR_ACCOUNTID}}.dkr.ecr.${{env.AWS_REGION}}.amazonaws.com/${{env.ECR_REPOSITORY}}:${{github.sha}}
             
             export IP=$( docker inspect -f '{{range.NetworkSettings.Networks}}{{.IPAddress}}{{end}}' e-commerce )
             echo $IP
@@ -170,25 +173,19 @@ jobs:
             exit 1
 
 
-        - name: Set GHCR image name
-          run: | 
-            echo "GHCR_IMAGE=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/e-commerce" >> "$GITHUB_ENV"
-            
-
         - name: Push Image
           uses: docker/build-push-action@v7  #It will use the cached image built above
           with:
             context: .
             push: true
             tags: |
-             ${{ vars.DOCKERHUB_USERNAME }}/e-commerce:${{github.sha}}
-             ${{env.GHCR_IMAGE}}:${{github.sha}}
 
 
 #secrets needed: [AWS_ROLE_ARN, ]
 
     deploy:
       name: Deploy the image to aws
+      needs: [Image]
       runs-on: ubuntu-latest
       environment: Development
       permissions:
@@ -207,16 +204,10 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Show OIDC subject
-        run: |
-          curl -s -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" |
-          python3 -c 'import sys,json,base64; p=json.load(sys.stdin)["value"].split(".")[1]; c=json.loads(base64.urlsafe_b64decode(p+"==")); print(c["sub"]); print(c["aud"])'
-
       - name: Authenticate to AWS
         uses: aws-actions/configure-aws-credentials@v4
         with:
-          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
 # Assume a role and get a temporary credentials
 
