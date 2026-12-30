@@ -187,7 +187,7 @@ jobs:
 #secrets needed: [AWS_ROLE_ARN, ]
 
     dev-deploy:
-      # if: github.ref == 'refs/heads/feature/**'
+      if: github.ref == 'refs/heads/feature/**'
       name: Deploy the image to aws
       needs: [Image]
       concurrency:
@@ -292,106 +292,106 @@ jobs:
 
 
     
-#     prod-deploy:
-#       if: github.ref == 'refs/heads/main'
-#       name: Deploy The Image To Production Environment
-#       needs: [Image,dev-integration-testing]
-#       concurrency:
-#         group: prod-deploy
-#         cancel-in-progress: false
-#       runs-on: ubuntu-latest
-#       environment: 
-#         name: Production
-#         url: http://${{steps.endpoint.outputs.url}}/swagger/index.html
-#       permissions:
-#         id-token: write   # tell GitHub to give it the token to authenticate it self to sts
-#         contents: read    # for checkout
-#       env:
-#         AWS_REGION: ${{ vars.AWS_REGION }}
-#         TASK_FAMILY: ${{ vars.TASK_FAMILY }}
-#         CONTAINER_NAME: ${{ vars.CONTAINER_NAME }}
-#         ECS_CLUSTER:  ${{ vars.ECS_CLUSTER }}
-#         ECS_SERVICE:  ${{ vars.ECS_SERVICE }}     
-#       outputs:
-#         ALB_ENDPOINT: ${{steps.endpoint.outputs.url}}
+    prod-deploy:
+      if: github.ref == 'refs/heads/main'
+      name: Deploy The Image To Production Environment
+      needs: [Image,dev-integration-testing]
+      concurrency:
+        group: prod-deploy
+        cancel-in-progress: false
+      runs-on: ubuntu-latest
+      environment: 
+        name: Production
+        url: http://${{steps.endpoint.outputs.url}}/swagger/index.html
+      permissions:
+        id-token: write   # tell GitHub to give it the token to authenticate it self to sts
+        contents: read    # for checkout
+      env:
+        AWS_REGION: ${{ vars.AWS_REGION }}
+        TASK_FAMILY: ${{ vars.TASK_FAMILY }}
+        CONTAINER_NAME: ${{ vars.CONTAINER_NAME }}
+        ECS_CLUSTER:  ${{ vars.ECS_CLUSTER }}
+        ECS_SERVICE:  ${{ vars.ECS_SERVICE }}     
+      outputs:
+        ALB_ENDPOINT: ${{steps.endpoint.outputs.url}}
       
-#       steps:
+      steps:
 
-#       - name: Authenticate to AWS
-#         uses: aws-actions/configure-aws-credentials@v4
-#         with:
-#           role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
-#           aws-region: ${{ env.AWS_REGION }}
-# # Assume a role and get a temporary credentials
+      - name: Authenticate to AWS
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+# Assume a role and get a temporary credentials
 
         
-#       - name: Get latest task definition
-#         run: | 
-#           aws ecs describe-task-definition --task-definition $TASK_FAMILY --query taskDefinition > task-definition.json  
+      - name: Get latest task definition
+        run: | 
+          aws ecs describe-task-definition --task-definition $TASK_FAMILY --query taskDefinition > task-definition.json  
       
-#       - name: Put new image in task definition
-#         id: taskdef
-#         uses: aws-actions/amazon-ecs-render-task-definition@v1
-#         with:
-#           task-definition: task-definition.json #created in the previous step
-#           container-name: ${{ env.CONTAINER_NAME }}
-#           image: ${{ needs.Image.outputs.IMAGE_TAG }}
+      - name: Put new image in task definition
+        id: taskdef
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: task-definition.json #created in the previous step
+          container-name: ${{ env.CONTAINER_NAME }}
+          image: ${{ needs.Image.outputs.IMAGE_TAG }}
 
 
-#       - name: Deploy to Amazon ECS service
-#         uses: aws-actions/amazon-ecs-deploy-task-definition@v2
-#         with:
-#           task-definition: ${{ steps.taskdef.outputs.task-definition }}
-#           service: ${{ env.ECS_SERVICE }}
-#           cluster: ${{ env.ECS_CLUSTER }}   
-#           wait-for-service-stability: true     #Job wait until ECS has finished the deployment
+      - name: Deploy to Amazon ECS service
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+          task-definition: ${{ steps.taskdef.outputs.task-definition }}
+          service: ${{ env.ECS_SERVICE }}
+          cluster: ${{ env.ECS_CLUSTER }}   
+          wait-for-service-stability: true     #Job wait until ECS has finished the deployment
 
-#       - name: Get service endpoint
-#         id: endpoint
-#         run: |
-#           set -euo pipefail
+      - name: Get service endpoint
+        id: endpoint
+        run: |
+          set -euo pipefail
 
-#           TG_ARN=$(aws ecs describe-services --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE" \
-#             --query 'services[0].loadBalancers[0].targetGroupArn' --output text)
+          TG_ARN=$(aws ecs describe-services --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE" \
+            --query 'services[0].loadBalancers[0].targetGroupArn' --output text)
 
-#           [ "$TG_ARN" != "None" ] || { echo "No load balancer on service"; exit 1; }
+          [ "$TG_ARN" != "None" ] || { echo "No load balancer on service"; exit 1; }
 
-#           ALB_ARN=$(aws elbv2 describe-target-groups --target-group-arns "$TG_ARN" \
-#             --query 'TargetGroups[0].LoadBalancerArns[0]' --output text)
+          ALB_ARN=$(aws elbv2 describe-target-groups --target-group-arns "$TG_ARN" \
+            --query 'TargetGroups[0].LoadBalancerArns[0]' --output text)
 
-#           DNS=$(aws elbv2 describe-load-balancers --load-balancer-arns "$ALB_ARN" \
-#             --query 'LoadBalancers[0].DNSName' --output text)
+          DNS=$(aws elbv2 describe-load-balancers --load-balancer-arns "$ALB_ARN" \
+            --query 'LoadBalancers[0].DNSName' --output text)
 
-#           echo "url=$DNS" >> "$GITHUB_OUTPUT"
+          echo "url=$DNS" >> "$GITHUB_OUTPUT"
           
           
-#     prod-integration-testing:
-#       name: Production Integration Testing 
-#       needs: [prod-deploy]
-#       runs-on: ubuntu-latest
-#       environment: Production
-#       env:
-#         BASE_URL: http://${{needs.prod-deploy.outputs.ALB_ENDPOINT}}
-#         HEALTH_ENDPOINT: ${{ vars.HEALTH_ENDPOINT }}   
-#         READY_ENDPOINT: ${{ vars.READY_ENDPOINT }}     
-#       steps:
-#         - name: Test Application Liveness
-#           run: |
-#             echo $BASE_URL
-#             echo "----------------------------------------"
-#             curl -fsS --max-time 10 --retry 10 --retry-delay 5 --retry-all-errors \
-#             "$BASE_URL$HEALTH_ENDPOINT" | jq -e '.status | ascii_downcase == "live"'
+    prod-integration-testing:
+      name: Production Integration Testing 
+      needs: [prod-deploy]
+      runs-on: ubuntu-latest
+      environment: Production
+      env:
+        BASE_URL: http://${{needs.prod-deploy.outputs.ALB_ENDPOINT}}
+        HEALTH_ENDPOINT: ${{ vars.HEALTH_ENDPOINT }}   
+        READY_ENDPOINT: ${{ vars.READY_ENDPOINT }}     
+      steps:
+        - name: Test Application Liveness
+          run: |
+            echo $BASE_URL
+            echo "----------------------------------------"
+            curl -fsS --max-time 10 --retry 10 --retry-delay 5 --retry-all-errors \
+            "$BASE_URL$HEALTH_ENDPOINT" | jq -e '.status | ascii_downcase == "live"'
 
 
-#         - name: Test Application Readiness
-#           run: |
-#             echo "----------------------------------------"
-#             curl -fsS --max-time 10 --retry 10 --retry-delay 5 --retry-all-errors \
-#             "$BASE_URL$READY_ENDPOINT" | jq -e '.status | ascii_downcase == "ready"'
+        - name: Test Application Readiness
+          run: |
+            echo "----------------------------------------"
+            curl -fsS --max-time 10 --retry 10 --retry-delay 5 --retry-all-errors \
+            "$BASE_URL$READY_ENDPOINT" | jq -e '.status | ascii_downcase == "ready"'
 
-#         - name: Test product API
-#           run: |
-#             curl -fsS --max-time 10 "$BASE_URL/api/product" | jq -e 'type == "array"'
+        - name: Test product API
+          run: |
+            curl -fsS --max-time 10 "$BASE_URL/api/product" | jq -e 'type == "array"'
 
 
 
