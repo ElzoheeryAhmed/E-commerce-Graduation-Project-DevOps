@@ -270,17 +270,18 @@ jobs:
       steps:
         - name: Test Application Liveness
           run: |
-            echo $BASE_URL
-            echo "----------------------------------------"
-            curl -fsS --max-time 10 --retry 10 --retry-delay 5 --retry-all-errors \
-            "$BASE_URL$HEALTH_ENDPOINT" | jq -e '.status | ascii_downcase == "live"'
+            BODY=$(curl -fsS --max-time 10 --retry 10 --retry-delay 5 --retry-all-errors \
+              "$BASE_URL$HEALTH_ENDPOINT")
+            echo "Liveness response: $BODY"
+            echo "$BODY" | grep -qix "live"
 
 
         - name: Test Application Readiness
           run: |
-            echo "----------------------------------------"
-            curl -fsS --max-time 10 --retry 10 --retry-delay 5 --retry-all-errors \
-            "$BASE_URL$READY_ENDPOINT" | jq -e '.status | ascii_downcase == "ready"'
+            BODY=$(curl -fsS --max-time 10 --retry 10 --retry-delay 5 --retry-all-errors \
+              "$BASE_URL$READY_ENDPOINT")
+            echo "Readiness response: $BODY"
+            echo "$BODY" | grep -qix "ready"
 
         - name: Test product API
           run: |
@@ -376,17 +377,18 @@ jobs:
       steps:
         - name: Test Application Liveness
           run: |
-            echo $BASE_URL
-            echo "----------------------------------------"
-            curl -fsS --max-time 10 --retry 10 --retry-delay 5 --retry-all-errors \
-            "$BASE_URL$HEALTH_ENDPOINT" | jq -e '.status | ascii_downcase == "live"'
+            BODY=$(curl -fsS --max-time 10 --retry 10 --retry-delay 5 --retry-all-errors \
+              "$BASE_URL$HEALTH_ENDPOINT")
+            echo "Liveness response: $BODY"
+            echo "$BODY" | grep -qix "live"
 
 
         - name: Test Application Readiness
           run: |
-            echo "----------------------------------------"
-            curl -fsS --max-time 10 --retry 10 --retry-delay 5 --retry-all-errors \
-            "$BASE_URL$READY_ENDPOINT" | jq -e '.status | ascii_downcase == "ready"'
+            BODY=$(curl -fsS --max-time 10 --retry 10 --retry-delay 5 --retry-all-errors \
+              "$BASE_URL$READY_ENDPOINT")
+            echo "Readiness response: $BODY"
+            echo "$BODY" | grep -qix "ready"
 
         - name: Test product API
           run: |
