@@ -101,7 +101,6 @@ jobs:
           retention-days: 0
     
     Image:
-      if: github.ref == 'refs/heads/main'
       name: Image To ECR Registry
       needs: [unit-testing, code-coverage]
       outputs:
