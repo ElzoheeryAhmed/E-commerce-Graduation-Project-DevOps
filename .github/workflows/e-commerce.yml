@@ -186,7 +186,7 @@ jobs:
 #secrets needed: [AWS_ROLE_ARN, ]
 
     dev-deploy:
-      if: github.ref == 'refs/heads/feature/**'
+      if: contains(github.ref,'feature/')
       name: Deploy the image to aws
       needs: [Image]
       concurrency:
