@@ -18,7 +18,9 @@ using Amazon.Extensions.NETCore.Setup;                   // AWSOptions
 using Amazon.Extensions.Configuration.SystemsManager;    // AddAppConfig, AppConfigConfigurationSource
 using Amazon.Extensions.Configuration.SystemsManager.AppConfig;
 using Microsoft.Data.SqlClient;                          // SqlConnectionStringBuilder
-
+using GraduationProject.HealthChecks;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
+using Microsoft.Extensions.Diagnostics.HealthChecks;
 
 Console.WriteLine("Setting up the backend server...");
 
@@ -224,6 +226,11 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         ClockSkew = TimeSpan.FromMinutes(1)
     });
 
+builder.Services.AddSingleton<DatabaseHealthCheck>();
+builder.Services.AddHealthChecks()
+    .AddCheck<DatabaseHealthCheck>("database", tags: new[] { "ready" });
+
+
 var app = builder.Build();
 
 Log.Information("The backend server has started.");
@@ -241,6 +248,27 @@ app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapControllers();
+
+app.MapHealthChecks("/health/live", new HealthCheckOptions
+{
+    Predicate = _ => false,   // no dependency checks
+    ResponseWriter = (context, _) =>
+    {
+        context.Response.ContentType = "text/plain";
+        return context.Response.WriteAsync("Live");
+    }
+}).AllowAnonymous();
+
+app.MapHealthChecks("/health/ready", new HealthCheckOptions
+{
+    Predicate = check => check.Tags.Contains("ready"),
+    ResponseWriter = (context, report) =>
+    {
+        context.Response.ContentType = "text/plain";
+        return context.Response.WriteAsync(
+            report.Status == HealthStatus.Healthy ? "Ready" : "Not Ready");
+    }
+}).AllowAnonymous();
 
 app.Run();
 
