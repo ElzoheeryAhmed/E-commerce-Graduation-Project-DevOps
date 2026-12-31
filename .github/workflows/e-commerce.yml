@@ -1,9 +1,17 @@
 name: e-commerce application workflow
 
 on:
+    pull_request:
+        branches: [main]
     push:
+        branches: [main]
     workflow_dispatch:
+      
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+    
 jobs:
     unit-testing:
         name: Unit Testing
@@ -102,9 +110,8 @@ jobs:
     
     Image:
       name: Image To ECR Registry
-      if: github.ref == 'refs/heads/main' || contains(github.ref,'feature/')
+      if: (github.ref == 'refs/heads/main')  #Check_out is the main
       needs: [unit-testing, code-coverage]
-      environment: ${{ github.ref == 'refs/heads/main' && 'Production' || 'Development' }}
       outputs:
         IMAGE_URL: ${{ env.IMAGE_TAG }}
       runs-on: ubuntu-latest
@@ -148,7 +155,7 @@ jobs:
         - name: Test Docker Image 
           env: 
             Database__Password: ${{ secrets.SA_PASSWORD }}
-            HEALTH_ENDPOINT: ${{VARS.HEALTH_ENDPOINT}}
+            HEALTH_ENDPOINT: "/health/live"
           run: |
             docker run --name e-commerce -d --restart on-failure \
               -p 80:80 \
@@ -188,7 +195,6 @@ jobs:
 
     dev-deploy:
       name: Deploy the image to Development Environment
-      if: contains(github.ref,'feature/')
       needs: [Image]
       permissions:
         id-token: write   # tell GitHub to give it the token to authenticate it self to sts
@@ -217,8 +223,7 @@ jobs:
     
     prod-deploy:
       name: Deploy The Image To Production Environment
-      if: github.ref == 'refs/heads/main'
-      needs: [Image]
+      needs: [ Image , dev-integration-testing ]
       permissions:
         id-token: write   # tell GitHub to give it the token to authenticate it self to sts
         contents: read    # for checkout
