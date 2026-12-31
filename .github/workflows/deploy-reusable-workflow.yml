@@ -1,0 +1,84 @@
+name: Deploy Reusable workflow
+
+on:
+    workflow_call:
+
+      inputs:
+        environment:
+          required: true
+          type: string
+        image_url:
+          required: true
+          type: string
+        
+      outputs:
+        endpoint_url:
+          value: ${{ jobs.deploy.outputs.ENDPOINT_URL }}
+
+
+
+jobs:
+    deploy:      
+      concurrency:
+        group: deploy-${{inputs.environment}}
+        cancel-in-progress: false  
+      runs-on: ubuntu-latest
+      environment: 
+        name: ${{ inputs.environment }}
+        url: http://${{steps.endpoint.outputs.url}}/swagger/index.html
+      env:
+        TASK_FAMILY: ${{ vars.TASK_FAMILY }} 
+        ECS_CLUSTER: ${{ vars.ECS_CLUSTER }}   
+        ECS_SERVICE: ${{ vars.ECS_SERVICE }}   
+      outputs:
+        ENDPOINT_URL: ${{steps.endpoint.outputs.url}}
+      
+      steps:
+
+      - name: Authenticate to AWS
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{secrets.AWS_DEPLOY_ROLE_ARN}}
+          aws-region: ${{ vars.AWS_REGION }}
+
+        
+      - name: Get latest task definition
+        run: | 
+          aws ecs describe-task-definition --task-definition $TASK_FAMILY --query taskDefinition > task-definition.json  
+      
+      - name: Put new image in task definition
+        id: taskdef
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: task-definition.json #created in the previous step
+          container-name: ${{ vars.CONTAINER_NAME }}
+          image: ${{inputs.image_url}}
+
+
+      - name: Deploy to Amazon ECS service
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+          task-definition: ${{ steps.taskdef.outputs.task-definition }}
+          service: ${{ vars.ECS_SERVICE }} 
+          cluster: ${{ vars.ECS_CLUSTER }}  
+          wait-for-service-stability: true     #Job wait until ECS has finished the deployment
+
+      - name: Get service endpoint
+        id: endpoint
+        run: |
+          set -euo pipefail
+
+          TG_ARN=$(aws ecs describe-services --cluster "$ECS_CLUSTER" --services "$ECS_SERVICE" \
+            --query 'services[0].loadBalancers[0].targetGroupArn' --output text)
+
+          [ "$TG_ARN" != "None" ] || { echo "No load balancer on service"; exit 1; }
+
+          ALB_ARN=$(aws elbv2 describe-target-groups --target-group-arns "$TG_ARN" \
+            --query 'TargetGroups[0].LoadBalancerArns[0]' --output text)
+
+          DNS=$(aws elbv2 describe-load-balancers --load-balancer-arns "$ALB_ARN" \
+            --query 'LoadBalancers[0].DNSName' --output text)
+
+          echo "url=$DNS" >> "$GITHUB_OUTPUT"
+          
+   
