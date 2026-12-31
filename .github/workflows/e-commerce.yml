@@ -194,7 +194,7 @@ jobs:
         id-token: write   # tell GitHub to give it the token to authenticate it self to sts
         contents: read    # for checkout
       uses: ./.github/workflows/deploy-reusable-workflow.yml  
-      #secrets: inherit
+      secrets: inherit
       with:
         environment: "Development"  
         image_url:  ${{ needs.Image.outputs.IMAGE_URL}}   
@@ -223,7 +223,7 @@ jobs:
         id-token: write   # tell GitHub to give it the token to authenticate it self to sts
         contents: read    # for checkout
       uses: ./.github/workflows/deploy-reusable-workflow.yml  
-      #secrets: inherit
+      secrets: inherit
       with:
         environment: "Production"  
         image_url:  ${{ needs.Image.outputs.IMAGE_URL}}   
