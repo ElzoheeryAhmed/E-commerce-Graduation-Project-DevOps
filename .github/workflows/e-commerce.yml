@@ -211,7 +211,6 @@ jobs:
       needs: [dev-deploy]
       uses: ./.github/workflows/integtrationtest-reusable-workflow.yml  
       with:
-        environment: "Development"
         base_url: ${{ needs.dev-deploy.outputs.endpoint_url }}
       
 
@@ -239,7 +238,6 @@ jobs:
       needs: [prod-deploy]
       uses: ./.github/workflows/integtrationtest-reusable-workflow.yml  
       with:
-        environment: "Production"
         base_url: ${{ needs.prod-deploy.outputs.endpoint_url }}
       
 

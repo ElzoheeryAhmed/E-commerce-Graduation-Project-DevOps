@@ -3,9 +3,6 @@ name: Integration Testing Reusable Workflow
 on:
     workflow_call:
         inputs:
-            environment:
-                required: true
-                type: string
             base_url:
                 required: true
                 type: string    
@@ -13,7 +10,6 @@ on:
 jobs:
     integration-testing:
       runs-on: ubuntu-latest
-      environment: ${{inputs.environment}}
       env:
         BASE_URL: http://${{inputs.base_url}}
         HEALTH_ENDPOINT: ${{ vars.HEALTH_ENDPOINT }}   
