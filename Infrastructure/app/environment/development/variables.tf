@@ -64,9 +64,6 @@ variable "db_ondel_delete_backup" {
 variable "db_ondel_skip_finalsnapshot" {
   type = bool
 }
-variable "db_final_snapshot_identifier" {
-  type = string
-}
 
 variable "db_allocated_storage" {
   type = number
@@ -113,6 +110,7 @@ variable "db_multi_az" {
 
 
 ###### Compute module variable
+
 variable "task_cpu" {
   type = number
 }
@@ -182,5 +180,51 @@ variable "resource_region" {
 }
 
 variable "resource_account_id" {
+  type = string
+}
+
+
+####### GitHub ##############
+
+variable "github_owner" {
+  description = "GitHub user or organization that owns the repository"
+  type        = string
+}
+
+variable "github_repo" {
+  description = "Repository name only, without the owner"
+  type        = string
+}
+
+variable "github_repo_id" {
+  type = string
+}
+
+variable "github_owner_id" {
+  type = string
+}
+
+variable "ready_endpoint" {
+  type = string
+}
+
+
+variable "github_reviewers_ids" {
+  description = "Numeric GitHub user IDs, up to 6"
+  type        = list(number)
+  default     = []
+
+  validation {
+    condition     = length(var.github_reviewers_ids) <= 6
+    error_message = "GitHub allows at most 6 reviewers."
+  }
+}
+variable "deploy_delay" {
+  description = "Wait time in minutes before deployment"
+  type        = number
+  default     = 0
+}
+
+variable "restrict_deploy_branch_pattern" {
   type = string
 }

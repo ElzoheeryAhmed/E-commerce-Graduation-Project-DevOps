@@ -1,11 +1,11 @@
 resource "aws_appconfig_application" "ecommerce_appconfig_application" {
-  name        = "ecommerce-application"
+  name        = "${var.prefix}-application"
   description = "Ecommerce AppConfig Application"
 
 }
 
 resource "aws_appconfig_environment" "ecommerce_production_environment" {
-  name           = "production-env"
+  name           = "${var.prefix}-environment"
   description    = "Ecommerce AppConfig Production Environment"
   application_id = aws_appconfig_application.ecommerce_appconfig_application.id
 
@@ -21,7 +21,7 @@ resource "aws_appconfig_environment" "ecommerce_production_environment" {
 resource "aws_appconfig_configuration_profile" "ecommerce_configuration_profile" {
   application_id = aws_appconfig_application.ecommerce_appconfig_application.id
   description    = "Ecommerce Configuration Profile"
-  name           = "ecommerce-configuration-profile"
+  name           = "${var.prefix}-configuration-profile"
   location_uri   = "hosted"
 
   validator {

@@ -30,7 +30,7 @@ appsettings.Development.json
 Thumbs.db
 
 # Terraform files
-*.tfstate
+*.tfstate*
 *.tfvars
 .terraform
 .terraform/

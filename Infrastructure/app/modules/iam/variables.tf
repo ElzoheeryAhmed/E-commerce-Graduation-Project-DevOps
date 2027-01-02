@@ -1,7 +1,3 @@
-variable "project_name" {
-  type = string
-}
-
 
 variable "environment" {
   type = string
@@ -10,6 +6,10 @@ variable "environment" {
     condition     = contains(["Development", "Staging", "Production"], var.environment)
     error_message = "Use Development, Staging or Production."
   }
+}
+
+variable "prefix" {
+  type = string
 }
 
 variable "region" {
@@ -50,3 +50,23 @@ variable "resource_region" {
 variable "resource_account_id" {
   type = string
 }
+
+
+
+variable "github_owner" {
+  description = "GitHub user or organization that owns the repository"
+  type        = string
+}
+
+variable "github_repo" {
+  description = "Repository name only, without the owner"
+  type        = string
+}
+
+variable "github_repo_id" {
+  type = string
+}
+
+variable "github_owner_id" { 
+  type = string
+ }

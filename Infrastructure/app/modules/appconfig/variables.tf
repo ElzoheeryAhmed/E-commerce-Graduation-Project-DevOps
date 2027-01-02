@@ -20,6 +20,10 @@ variable "secret_key" {
 }
 */
 
+variable "prefix" {
+  type = string
+}
+
 variable "database_address" {
   type = string
 }

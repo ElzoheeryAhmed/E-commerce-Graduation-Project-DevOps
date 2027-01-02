@@ -1,7 +1,7 @@
 
 resource "aws_db_instance" "rds_instance" {
 
-  identifier          = var.db_identifier
+  identifier          = "${var.prefix}-${var.db_identifier}"
   snapshot_identifier = var.snapshot_identifier
 
   allocated_storage = var.allocated_storage
@@ -13,7 +13,7 @@ resource "aws_db_instance" "rds_instance" {
   backup_retention_period   = var.automatedbackup_retention_period
   delete_automated_backups  = var.ondel_delete_backup
   skip_final_snapshot       = var.ondel_skip_finalsnapshot
-  final_snapshot_identifier = var.final_snapshot_identifier
+  final_snapshot_identifier = "${var.prefix}-${var.db_identifier}-final"
 
 
   db_subnet_group_name   = var.subnetgroup_name

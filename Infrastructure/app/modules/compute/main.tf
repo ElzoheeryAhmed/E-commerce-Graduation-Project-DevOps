@@ -1,10 +1,10 @@
 resource "aws_cloudwatch_log_group" "app" {
-  name              = "/ecs/ecommerce"
+  name              = "/ecs/${var.prefix}"
   retention_in_days = 14
 }
 
 resource "aws_ecs_task_definition" "faragate" {
-  family                   = var.project_name
+  family                   = "${var.prefix}-task"
   requires_compatibilities = ["FARGATE"]
   network_mode             = "awsvpc"
   cpu                      = var.task_cpu #On level of faragate created VM
@@ -14,7 +14,7 @@ resource "aws_ecs_task_definition" "faragate" {
 
   container_definitions = jsonencode([
     {
-      name      = "${var.project_name}-app"
+      name      = local.container_name
       image     = var.image
       essential = true
 
@@ -23,7 +23,7 @@ resource "aws_ecs_task_definition" "faragate" {
       logConfiguration = {
         logDriver = "awslogs"
         options = {
-          awslogs-group         = "/ecs/ecommerce"
+          awslogs-group         = aws_cloudwatch_log_group.app.name
           awslogs-region        = "us-east-1"
           awslogs-stream-prefix = "ecs"
         }
@@ -46,7 +46,7 @@ resource "aws_ecs_task_definition" "faragate" {
 }
 
 resource "aws_ecs_cluster" "cluster" {
-  name = "${var.project_name}-cluster"
+  name = "${var.prefix}-cluster"
 
   setting {
     name  = "containerInsights"
@@ -56,26 +56,28 @@ resource "aws_ecs_cluster" "cluster" {
 
 
 resource "aws_ecs_service" "service" {
-  name            = var.project_name
+  name            = "${var.prefix}-service"
   cluster         = aws_ecs_cluster.cluster.id
   task_definition = aws_ecs_task_definition.faragate.arn
   desired_count   = var.task_count
   launch_type     = "FARGATE"
 
-  lifecycle {
-    ignore_changes = [desired_count]
+   lifecycle {
+    ignore_changes = [task_definition, desired_count]
   }
 
   availability_zone_rebalancing = "ENABLED"
 
+# ECS registers that task in each of these target groups, and removes it when the task stops
   dynamic "load_balancer" {
     for_each = var.routes
     content {
       target_group_arn = aws_lb_target_group.app[load_balancer.key].arn
-      container_name   = "${var.project_name}-app"
+      container_name   = local.container_name
       container_port   = load_balancer.value
     }
   }
+  # For 60 seconds after a task starts, ECS ignores unhealthy health check results and won't kill the task because of them
   health_check_grace_period_seconds = 60
   depends_on                        = [aws_lb_listener.http]
 
@@ -98,7 +100,7 @@ resource "aws_appautoscaling_target" "ecs" {
 
 
 resource "aws_appautoscaling_policy" "cpu" {
-  name               = "${var.project_name}-cpu-scaling"
+  name               = "${var.prefix}-cpu-autoscaling"
   policy_type        = "TargetTrackingScaling"
   service_namespace  = aws_appautoscaling_target.ecs.service_namespace
   scalable_dimension = aws_appautoscaling_target.ecs.scalable_dimension
@@ -118,7 +120,7 @@ resource "aws_appautoscaling_policy" "cpu" {
 ####### Load Balancer #############
 
 resource "aws_lb" "alb" {
-  name               = "${var.project_name}-alb"
+  name               = "${var.prefix}-alb"
   load_balancer_type = "application"
   internal           = false
   subnets            = var.public_subnets_ids
@@ -127,7 +129,7 @@ resource "aws_lb" "alb" {
 
 resource "aws_lb_target_group" "app" {
   for_each    = var.routes
-  name        = "${var.project_name}-tg${each.key}"
+  name        = "${var.prefix}-tg${each.key}"
   port        = each.value
   protocol    = var.tg_protocol
   vpc_id      = var.vpc_id

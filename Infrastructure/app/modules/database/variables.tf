@@ -3,13 +3,6 @@ variable "region" {
   type = string
 }
 
-variable "project_name" {
-  type = string
-}
-
-variable "environment" {
-  type = string
-}
 
 variable "access_key" {
   type = string
@@ -20,6 +13,10 @@ variable "secret_key" {
 }
 */
 
+
+variable "prefix" {
+  type = string
+}
 
 
 variable "db_identifier" {
@@ -39,9 +36,6 @@ variable "ondel_delete_backup" {
 }
 variable "ondel_skip_finalsnapshot" {
   type = bool
-}
-variable "final_snapshot_identifier" {
-  type = string
 }
 
 variable "allocated_storage" {

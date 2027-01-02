@@ -1,6 +1,6 @@
 # ECS task execution role
 resource "aws_iam_role" "task_execution" {
-  name = "${var.project_name}-task-execution-role"
+  name = "${local.iam_prefix}-task-execution-role"
 
   assume_role_policy = jsonencode({
     "Version" : "2012-10-17",
@@ -26,7 +26,7 @@ resource "aws_iam_role" "task_execution" {
 }
 
 resource "aws_iam_role_policy" "read_image_secret" {
-  name = "read-db-secret"
+  name = "${local.iam_prefix}-read-db-secret-policy"
   role = aws_iam_role.task_execution.id # links it to the role above
 
   policy = jsonencode({
@@ -55,7 +55,7 @@ resource "aws_iam_role_policy" "read_image_secret" {
           "logs:CreateLogStream",
           "logs:PutLogEvents"
         ],
-        "Resource" : "*"
+        "Resource" : "arn:aws:logs:${var.region}:${var.resource_account_id}:log-group:/ecs/${var.prefix}:*"
       },
       {
         "Effect" : "Allow",
@@ -71,7 +71,7 @@ resource "aws_iam_role_policy" "read_image_secret" {
 
 # Task Role
 resource "aws_iam_role" "task" {
-  name = "${var.project_name}-task-role"
+  name = "${local.iam_prefix}-task-role"
 
   assume_role_policy = jsonencode({
     "Version" : "2012-10-17",
@@ -98,7 +98,7 @@ resource "aws_iam_role" "task" {
 
 
 resource "aws_iam_role_policy" "task-appconfig" {
-  name = "read-appconfig"
+  name = "${local.iam_prefix}-read-appconfig-policy"
   role = aws_iam_role.task.id # links it to the task role above
 
   policy = jsonencode({
@@ -115,3 +115,69 @@ resource "aws_iam_role_policy" "task-appconfig" {
     ]
   })
 }
+
+
+
+#############################
+
+data "aws_iam_openid_connect_provider" "github" {
+  url = "https://token.actions.githubusercontent.com"
+}
+
+resource "aws_iam_role" "github_deploy" {
+  name = "${local.iam_prefix}-github-role"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { Federated = data.aws_iam_openid_connect_provider.github.arn }
+      Action    = "sts:AssumeRoleWithWebIdentity"
+      Condition = {
+        StringEquals = {
+          "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
+"token.actions.githubusercontent.com:sub" = "repo:${var.github_owner}@${var.github_owner_id}/${var.github_repo}@${var.github_repo_id}:environment:${var.environment}"        }
+      }
+    }]
+  })
+}
+
+
+resource "aws_iam_role_policy" "github_deploy" {
+  name = "${local.iam_prefix}-ecs-deploy-policy"
+  role = aws_iam_role.github_deploy.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = ["ecs:DescribeTaskDefinition", "ecs:RegisterTaskDefinition"]
+        Resource = "*"
+      },
+      {
+        Effect   = "Allow"
+        Action   = ["ecs:DescribeServices", "ecs:UpdateService"]
+        Resource = "arn:aws:ecs:${var.region}:${var.resource_account_id}:service/${var.prefix}-cluster/${var.prefix}-service"
+      },
+      {
+        Effect   = "Allow"
+        Action   = "iam:PassRole"
+        Resource = [aws_iam_role.task_execution.arn, aws_iam_role.task.arn]
+        Condition = {
+          StringEquals = { "iam:PassedToService" = "ecs-tasks.amazonaws.com" }
+        }
+      },
+      {
+      Effect = "Allow"
+      Action = [
+        "elasticloadbalancing:DescribeTargetGroups",
+        "elasticloadbalancing:DescribeLoadBalancers"
+      ]
+      Resource = "*"
+    }
+    ]
+  })
+}
+
+

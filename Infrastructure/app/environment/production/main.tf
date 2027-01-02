@@ -1,6 +1,7 @@
 module "database" {
-  source = "../modules/database"
+  source = "../../modules/database"
 
+  prefix              = local.prefix
   db_identifier       = var.db_identifier
   snapshot_identifier = var.db_snapshot_identifier
 
@@ -17,7 +18,6 @@ module "database" {
   automatedbackup_retention_period = var.db_automatedbackup_retention_period
   ondel_delete_backup              = var.db_ondel_delete_backup
   ondel_skip_finalsnapshot         = var.db_ondel_skip_finalsnapshot
-  final_snapshot_identifier        = var.db_final_snapshot_identifier
 
   publicity = var.db_publicity
   multi_az  = var.db_multi_az
@@ -28,14 +28,15 @@ module "database" {
 }
 
 module "appconfig" {
-  source           = "../modules/appconfig"
+  source           = "../../modules/appconfig"
   database_address = module.database.db_address
+  prefix           = local.prefix
 }
 
 
 module "compute" {
-  source                   = "../modules/compute"
-  project_name             = var.project_name
+  source                   = "../../modules/compute"
+  prefix                   = local.prefix
   environment              = var.environment
   task_cpu                 = var.task_cpu
   task_memory              = var.task_memory
@@ -77,9 +78,8 @@ module "compute" {
 }
 
 module "network" {
-  source                = "../modules/network"
-  project_name          = var.project_name
-  region                = var.region
+  source                = "../../modules/network"
+  prefix                = local.prefix
   vpc_cidr              = var.vpc_cidr
   alb_listen_ports      = [for p in keys(var.routes) : tonumber(p)]
   container_ports       = distinct(values(var.routes))
@@ -90,8 +90,8 @@ module "network" {
 }
 
 module "iam" {
-  source                 = "../modules/iam"
-  project_name           = var.project_name
+  source                 = "../../modules/iam"
+  prefix                 = local.prefix
   environment            = var.environment
   region                 = var.region
   ecr_repository_ARN     = data.aws_ecr_repository.ecr_repo.arn
@@ -102,11 +102,26 @@ module "iam" {
   appConfigApplicationId = module.appconfig.appconfig_application_id
   appConfigEnvironmentId = module.appconfig.appconfig_environment_id
   appConfigProfileId     = module.appconfig.appconfig_profile_id
+  github_owner           = var.github_owner
+  github_repo            = var.github_repo
+  github_owner_id        = var.github_owner_id
+  github_repo_id         = var.github_repo_id
 }
 
 module "secret_manager" {
-  source       = "../modules/secret"
-  project_name = var.project_name
-  environment  = var.environment
-  db_password  = var.db_password
+  source      = "../../modules/secret"
+  prefix      = local.prefix
+  db_password = var.db_password
+}
+
+
+module "github_repository" {
+  source                         = "../../modules/github"
+  environment                    = var.environment
+  github_repo                    = var.github_repo
+  github_vars                    = local.github_vars
+  deploy_role_arn                = module.iam.github_deploy_role_arn
+  github_reviewers_ids           = var.github_reviewers_ids
+  deploy_delay                   = var.deploy_delay
+  restrict_deploy_branch_pattern = var.restrict_deploy_branch_pattern
 }

@@ -1,4 +1,13 @@
-variable "project_name" {
+
+variable "environment" {
+  type = string
+
+  validation {
+    condition     = contains(["Development", "Staging", "Production"], var.environment)
+    error_message = "Use Development, Staging or Production."
+  }
+}
+variable "prefix" {
   type = string
 }
 
@@ -21,15 +30,6 @@ variable "image" {
   type = string
 }
 
-
-variable "environment" {
-  type = string
-
-  validation {
-    condition     = contains(["Development", "Staging", "Production"], var.environment)
-    error_message = "Use Development, Staging or Production."
-  }
-}
 
 variable "task_count" {
   type = number

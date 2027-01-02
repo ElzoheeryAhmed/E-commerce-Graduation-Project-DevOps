@@ -3,7 +3,7 @@ resource "aws_vpc" "vpc" {
   enable_dns_hostnames = true
   enable_dns_support   = true
 
-  tags = { Name = "${var.project_name}-vpc" }
+  tags = { Name = "${var.prefix}-vpc" }
 }
 
 
@@ -17,7 +17,7 @@ resource "aws_subnet" "public" {
   map_public_ip_on_launch = true
 
 
-  tags = { Name = "${var.project_name}-public-subnet-${each.key}" }
+  tags = { Name = "${var.prefix}-public-subnet-${each.key}" }
 }
 
 # App Private Subnets
@@ -30,7 +30,7 @@ resource "aws_subnet" "application" {
   map_public_ip_on_launch = false
 
 
-  tags = { Name = "${var.project_name}-private_app-subnet-${each.key}" }
+  tags = { Name = "${var.prefix}-private_app-subnet-${each.key}" }
 }
 
 # Database Private Subnets
@@ -43,17 +43,17 @@ resource "aws_subnet" "database" {
   map_public_ip_on_launch = false
 
 
-  tags = { Name = "${var.project_name}-private_database-subnet-${each.key}" }
+  tags = { Name = "${var.prefix}-private_database-subnet-${each.key}" }
 
 }
 
 #Database subnet group
 resource "aws_db_subnet_group" "database" {
-  name       = lower("${var.project_name}-db-subnetgroup")
+  name       = "${var.prefix}-db-subnetgroup"
   subnet_ids = [for s in aws_subnet.database : s.id]
 
 
-  tags = { Name = "${var.project_name}-database-subnetgroup" }
+  tags = { Name = "${var.prefix}-database-subnetgroup" }
 
 }
 
@@ -64,7 +64,7 @@ resource "aws_db_subnet_group" "database" {
 resource "aws_route_table" "database" {
   vpc_id = aws_vpc.vpc.id
 
-  tags = { Name = "${var.project_name}-database-routetable" }
+  tags = { Name = "${var.prefix}-database-routetable" }
 
 }
 
@@ -74,7 +74,7 @@ resource "aws_route_table" "application" {
   vpc_id = aws_vpc.vpc.id
 
 
-  tags = { Name = "${var.project_name}-application-routetable" }
+  tags = { Name = "${var.prefix}-application-routetable" }
 
 }
 
@@ -88,7 +88,7 @@ resource "aws_route_table" "public" {
   }
 
 
-  tags = { Name = "${var.project_name}-public-routetable" }
+  tags = { Name = "${var.prefix}-public-routetable" }
 
 }
 
@@ -118,7 +118,7 @@ resource "aws_route_table_association" "database" {
 resource "aws_internet_gateway" "igw" {
   vpc_id = aws_vpc.vpc.id
 
-  tags = { Name = "${var.project_name}-igw-internet-Gateway" }
+  tags = { Name = "${var.prefix}-igw-internet-Gateway" }
 
 }
 
@@ -126,30 +126,30 @@ resource "aws_internet_gateway" "igw" {
 resource "aws_vpc_endpoint" "services_interface" {
   for_each            = var.services_endpoint
   vpc_id              = aws_vpc.vpc.id
-  service_name        = "com.amazonaws.${var.region}.${each.value}"
+  service_name        = "com.amazonaws.${aws_vpc.vpc.region}.${each.value}"
   vpc_endpoint_type   = "Interface"
   subnet_ids          = [for s in aws_subnet.application : s.id]
   security_group_ids  = [aws_security_group.endpoints.id]
   private_dns_enabled = true
 
-  tags = { Name = "${var.project_name}-${each.value}-endpoint" }
+  tags = { Name = "${var.prefix}-${each.value}-endpoint" }
 }
 
 # S3 Gateway Endpoint
 resource "aws_vpc_endpoint" "s3" {
   vpc_id            = aws_vpc.vpc.id
-  service_name      = "com.amazonaws.${var.region}.s3"
+  service_name      = "com.amazonaws.${aws_vpc.vpc.region}.s3"
   vpc_endpoint_type = "Gateway"
   route_table_ids   = [aws_route_table.application.id] #It will adjust routetable of Application subnet
 
-  tags = { Name = "${var.project_name}-s3-endpoint" }
+  tags = { Name = "${var.prefix}-s3-endpoint" }
 }
 
 
 ########## Security Groups ##########
 
 resource "aws_security_group" "endpoints" {
-  name   = "${var.project_name}-endpoints-sg"
+  name   = "${var.prefix}-endpoints-sg"
   vpc_id = aws_vpc.vpc.id
 
   ingress {
@@ -162,7 +162,7 @@ resource "aws_security_group" "endpoints" {
 
 # Security group for LoadBalancer Nodes
 resource "aws_security_group" "alb" {
-  name   = "${var.project_name}-alb-sg"
+  name   = "${var.prefix}-alb-sg"
   vpc_id = aws_vpc.vpc.id
 
   dynamic "ingress" {
@@ -187,12 +187,12 @@ resource "aws_security_group" "alb" {
 }
 
 resource "aws_security_group" "application" {
-  name   = "${var.project_name}-application-sg"
+  name   = "${var.prefix}-application-sg"
   vpc_id = aws_vpc.vpc.id
 }
 
 resource "aws_security_group" "database" {
-  name   = "${var.project_name}-database-sg"
+  name   = "${var.prefix}-database-sg"
   vpc_id = aws_vpc.vpc.id
 }
 
